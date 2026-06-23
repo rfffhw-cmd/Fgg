@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from .crud import attach_file, create_project, ensure_seed_data, get_admin_metrics, get_project, list_projects
 from .database import Base, SessionLocal, engine, get_db
 from .migrations import run_schema_migrations
+from .pipeline import queue_project_processing
 from .schemas import AdminMetrics, ProjectCreate, ProjectDetail, ProjectSummary, ProjectUploadResponse
 from .storage import STORAGE_DIR, ensure_storage_dir, save_upload_file
 
@@ -114,6 +115,15 @@ async def upload_project_file(
         "file_name": saved_name,
         "file_url": f"/uploads/{project_id}/{saved_name}",
         "message": "File uploaded and processing pipeline started successfully.",
+    }
+
+
+@app.post("/projects/{project_id}/process")
+def start_project_processing(project_id: str) -> dict[str, str]:
+    queued = queue_project_processing(project_id)
+    return {
+        "project_id": project_id,
+        "status": "queued" if queued else "already_running",
     }
 
 
