@@ -18,6 +18,10 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const project = await getProject(id);
   const uploadedVideoUrl = project.file_url ? `${getApiUrl()}${project.file_url}` : null;
+  const assets = project.output_assets.map((asset) => ({
+    ...asset,
+    fullUrl: `${getApiUrl()}${asset.url}`,
+  }));
 
   return (
     <section className="page-section">
@@ -59,24 +63,37 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
 
             <div className="upload-box" style={{ marginTop: 16 }}>
               <strong>ملخص النتيجة</strong>
-              <p className="muted compact">هذا المشروع مهيأ لإخراج العربية والإنجليزية والإسبانية مع الاحتفاظ بصوت مستقل لكل شخصية ومزامنة سريعة للصورة مع الصوت.</p>
+              <p className="muted compact">وضع المحرك الحالي: {project.render_mode}. هذه المرحلة تبني تحليل الفيديو، فصل المتحدثين، وتجهيز الملفات الأولية قبل ربط مزودات الدبلجة النهائية.</p>
             </div>
+
+            {project.transcript_preview ? (
+              <div className="upload-box" style={{ marginTop: 16 }}>
+                <strong>معاينة النص</strong>
+                <p className="muted compact" style={{ whiteSpace: 'pre-wrap' }}>
+                  {project.transcript_preview}
+                </p>
+              </div>
+            ) : null}
           </SectionCard>
 
           <div className="side-stack">
-            <SectionCard title="الملفات المتاحة" subtitle="شكل التنزيلات النهائية">
+            <SectionCard title="الملفات المتاحة" subtitle="الملفات التي أنشأها المحرك حتى الآن">
               <div className="export-list">
-                {project.outputs.map((output) => (
-                  <div key={output} className="export-item row-between">
-                    <div>
-                      <strong>{output}</strong>
-                      <p className="muted compact">مخرج جاهز للتنزيل</p>
+                {assets.length ? (
+                  assets.map((asset) => (
+                    <div key={asset.url} className="export-item row-between">
+                      <div>
+                        <strong>{asset.label}</strong>
+                        <p className="muted compact">{asset.kind.toUpperCase()}</p>
+                      </div>
+                      <a className="button secondary" href={asset.fullUrl} target="_blank" rel="noreferrer">
+                        فتح
+                      </a>
                     </div>
-                    <button className="button secondary" type="button">
-                      تنزيل
-                    </button>
-                  </div>
-                ))}
+                  ))
+                ) : (
+                  <div className="note-item">سيظهر هنا Transcript وManifest وملفات الترجمة بعد اكتمال التشغيل.</div>
+                )}
               </div>
             </SectionCard>
 

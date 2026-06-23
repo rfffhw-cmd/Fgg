@@ -36,6 +36,10 @@ export interface ProjectDetail extends ProjectSummary {
   speaker_separation: boolean;
   detected_speakers: number;
   speaker_profiles: string[];
+  processing_logs: string[];
+  output_assets: { label: string; kind: string; url: string }[];
+  transcript_preview?: string | null;
+  render_mode: string;
 }
 
 export interface AdminMetrics {

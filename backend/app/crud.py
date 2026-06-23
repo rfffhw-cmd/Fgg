@@ -32,6 +32,14 @@ SEED_PROJECTS = [
         "duration_label": "01:48:39",
         "notes": "اكتشاف تلقائي للغة المصدر مع فصل المتحدثين ومزامنة كل شخصية بصوت مستقل وإخراج سريع.",
         "outputs": ["MP4 لكل لغة", "SRT متعدد اللغات", "TXT النص الكامل"],
+        "processing_logs": [
+            "تم رفع الفيديو بنجاح.",
+            "تم تحليل لغة المصدر تلقائيًا.",
+            "تم فصل 4 شخصيات وإسناد أصوات أولية لها.",
+        ],
+        "output_assets": [],
+        "transcript_preview": "معاينة نصية أولية لمشروع Epic Movie Trailer.",
+        "render_mode": "hybrid-demo",
         "file_name": "epic-movie-trailer.mp4",
         "stored_path": None,
     },
@@ -53,6 +61,14 @@ SEED_PROJECTS = [
         "duration_label": "02:14:11",
         "notes": "نسخة تدريبية سريعة بإخراج إنجليزي وإسباني بدون مزامنة شفاه كاملة.",
         "outputs": ["MP4 لكل لغة", "SRT", "MP3"],
+        "processing_logs": [
+            "تم تحليل الملف.",
+            "تم التأكد من وجود متحدث واحد.",
+            "تم إنشاء ملفات نصية وصوتية أولية.",
+        ],
+        "output_assets": [],
+        "transcript_preview": "معاينة نصية أولية لمشروع Corporate Training Global.",
+        "render_mode": "hybrid-demo",
         "file_name": "corporate-training.mov",
         "stored_path": None,
     },
@@ -77,6 +93,14 @@ SEED_PROJECTS = [
         "duration_label": "00:37:45",
         "notes": "نسخة موجهة لسوقين مختلفين مع الحفاظ على اختلاف الأصوات بين الشخصيات.",
         "outputs": ["MP4 لكل لغة", "SRT", "TXT", "MP3"],
+        "processing_logs": [
+            "تمت جميع مراحل التحليل النصي.",
+            "تمت الترجمة وإنشاء المسارات الصوتية.",
+            "تم تجهيز ملفات الإخراج النهائية.",
+        ],
+        "output_assets": [],
+        "transcript_preview": "معاينة نصية أولية لمشروع Product Demo LATAM.",
+        "render_mode": "hybrid-demo",
         "file_name": "latam-product-demo.mkv",
         "stored_path": None,
     },
@@ -165,6 +189,10 @@ def to_detail(project: Project) -> dict:
         "speaker_separation": project.speaker_separation,
         "detected_speakers": project.detected_speakers,
         "speaker_profiles": project.speaker_profiles or [],
+        "processing_logs": project.processing_logs or [],
+        "output_assets": project.output_assets or [],
+        "transcript_preview": project.transcript_preview,
+        "render_mode": project.render_mode,
     }
 
 
@@ -200,6 +228,10 @@ def create_project(db: Session, payload: ProjectCreate) -> dict:
         duration_label="قيد التحليل الذكي",
         notes=payload.notes,
         outputs=["MP4 لكل لغة", "SRT متعدد اللغات", "TXT النص الكامل"],
+        processing_logs=["تم إنشاء المشروع. بانتظار رفع الملف وبدء المحرك."],
+        output_assets=[],
+        transcript_preview=None,
+        render_mode="hybrid-demo",
     )
     db.add(project)
     db.commit()
@@ -228,6 +260,10 @@ def attach_file(db: Session, project_id: str, file_name: str, stored_path: str) 
             if project.multi_speaker
             else ["المتحدث الرئيسي → صوت واحد مخصص"]
         )
+        project.processing_logs = list(project.processing_logs or []) + [
+            "تم رفع الملف وربطه بالمشروع.",
+            "تم إرسال المشروع إلى محرك الدبلجة.",
+        ]
         if project.duration_label == "قيد التحليل الذكي":
             project.duration_label = "قيد تحليل اللغة والمتحدثين"
 

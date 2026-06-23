@@ -54,6 +54,10 @@ class ProjectDetail(ProjectSummary):
     speaker_separation: bool = False
     detected_speakers: int = 0
     speaker_profiles: list[str] = Field(default_factory=list)
+    processing_logs: list[str] = Field(default_factory=list)
+    output_assets: list[dict] = Field(default_factory=list)
+    transcript_preview: str | None = None
+    render_mode: str = "hybrid-demo"
 
 
 class ProjectUploadResponse(BaseModel):

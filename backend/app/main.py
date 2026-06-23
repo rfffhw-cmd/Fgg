@@ -107,11 +107,13 @@ async def upload_project_file(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    queue_project_processing(project_id)
+
     return {
         "project_id": project_id,
         "file_name": saved_name,
         "file_url": f"/uploads/{project_id}/{saved_name}",
-        "message": "File uploaded and linked to project successfully.",
+        "message": "File uploaded and processing pipeline started successfully.",
     }
 
 

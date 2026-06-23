@@ -11,6 +11,10 @@ REQUIRED_COLUMNS = {
     "speed_mode": "VARCHAR(20) DEFAULT 'balanced' NOT NULL",
     "detected_speakers": "INTEGER DEFAULT 0 NOT NULL",
     "speaker_profiles": "JSON DEFAULT '[]' NOT NULL",
+    "processing_logs": "JSON DEFAULT '[]' NOT NULL",
+    "output_assets": "JSON DEFAULT '[]' NOT NULL",
+    "transcript_preview": "TEXT",
+    "render_mode": "VARCHAR(32) DEFAULT 'hybrid-demo' NOT NULL",
 }
 
 

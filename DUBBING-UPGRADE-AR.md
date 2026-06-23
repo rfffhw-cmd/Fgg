@@ -24,6 +24,7 @@
   - lip sync
   - speed mode
 - تحديث صفحات المعالجة والنتيجة واللوحة لعرض هذه البيانات
+- إضافة عرض لسجل المحرك والملفات الناتجة الأولية
 
 ### Backend
 - توسيع Project schema/model
@@ -35,7 +36,18 @@
   - speed_mode
   - detected_speakers
   - speaker_profiles
+  - processing_logs
+  - output_assets
+  - transcript_preview
+  - render_mode
 - إضافة migration بسيطة على قاعدة البيانات الحالية
+- إضافة محرك معالجة مرحلة أولى يقوم بـ:
+  - تشغيل Job بالخلفية بعد رفع الفيديو
+  - تحليل مدة الفيديو
+  - إنشاء logs للتقدم
+  - استخراج صوت المصدر عبر FFmpeg عند توفره
+  - إنشاء Transcript Preview
+  - إنشاء Manifest وملفات SRT أولية
 
 ## ما الذي ينقص لجعل الدبلجة فعلية بالكامل؟
 1. ASR متعدد اللغات

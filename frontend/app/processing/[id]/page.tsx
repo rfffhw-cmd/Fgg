@@ -83,6 +83,19 @@ export default async function ProcessingPage({ params }: { params: Promise<{ id:
               </div>
             ) : null}
 
+            {project.processing_logs.length ? (
+              <div className="upload-box" style={{ marginTop: 16 }}>
+                <strong>سجل المحرك</strong>
+                <div className="notes-list" style={{ marginTop: 12 }}>
+                  {project.processing_logs.map((log) => (
+                    <div key={log} className="note-item">
+                      {log}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             {project.notes ? (
               <div className="upload-box" style={{ marginTop: 16 }}>
                 <strong>ملاحظات</strong>

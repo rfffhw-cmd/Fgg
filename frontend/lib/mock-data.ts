@@ -63,6 +63,14 @@ export const mockProjectDetails: ProjectDetail[] = [
       'الشخصية 3 → صوت إنجليزي شبابي',
       'الشخصية 4 → صوت إسباني قوي',
     ],
+    processing_logs: [
+      'تم رفع الفيلم إلى الخادم.',
+      'تم اكتشاف اللغة تلقائيًا.',
+      'تم فصل 4 شخصيات وتجهيز أصوات أولية.',
+    ],
+    output_assets: [],
+    transcript_preview: 'هذه معاينة نصية أولية لمشروع Epic Movie Trailer.',
+    render_mode: 'hybrid-demo',
     steps: [
       { key: 'upload', label: 'رفع الملف والتحقق', status: 'done', description: 'تم حفظ الفيلم والتحقق من الصيغة والحجم.' },
       { key: 'diarization', label: 'اكتشاف اللغة وفصل المتحدثين', status: 'done', description: 'تم تحليل اللغة وفصل 4 شخصيات مع توقيت مستقل.' },
@@ -79,6 +87,14 @@ export const mockProjectDetails: ProjectDetail[] = [
     speaker_separation: false,
     detected_speakers: 1,
     speaker_profiles: ['المتحدث الرئيسي → صوت إنجليزي تدريبي واضح'],
+    processing_logs: [
+      'تم تحليل الملف.',
+      'تم تحديد متحدث واحد.',
+      'تم إنشاء ملفات نصية أولية.',
+    ],
+    output_assets: [],
+    transcript_preview: 'هذه معاينة نصية أولية لمشروع Corporate Training Global.',
+    render_mode: 'hybrid-demo',
     steps: [
       { key: 'upload', label: 'رفع الملف والتحقق', status: 'done', description: 'تم رفع الملف بنجاح.' },
       { key: 'diarization', label: 'اكتشاف اللغة وفصل المتحدثين', status: 'done', description: 'تمت كتابة النص الأصلي وتأكيد وجود متحدث واحد.' },
@@ -95,6 +111,14 @@ export const mockProjectDetails: ProjectDetail[] = [
     speaker_separation: true,
     detected_speakers: 2,
     speaker_profiles: ['المقدمة → صوت إنجليزي تسويقي', 'الضيف → صوت عربي احترافي'],
+    processing_logs: [
+      'تمت جميع مراحل التحليل النصي.',
+      'تم إنشاء مسارات متعددة اللغات.',
+      'تم تجهيز النتيجة النهائية.',
+    ],
+    output_assets: [],
+    transcript_preview: 'هذه معاينة نصية أولية لمشروع Product Demo LATAM.',
+    render_mode: 'hybrid-demo',
     steps: [
       { key: 'upload', label: 'رفع الملف والتحقق', status: 'done', description: 'اكتمل.' },
       { key: 'diarization', label: 'اكتشاف اللغة وفصل المتحدثين', status: 'done', description: 'اكتمل.' },
