@@ -49,22 +49,33 @@
   - إنشاء Transcript Preview
   - إنشاء Manifest وملفات SRT أولية
 
-## ما الذي ينقص لجعل الدبلجة فعلية بالكامل؟
-1. ASR متعدد اللغات
-   - WhisperX
-2. Diarization
+## ما الذي تمت إضافته في المرحلة الثانية الآن؟
+- محرك معالجة بالخلفية بعد رفع الفيديو
+- استخراج الصوت من الفيديو عبر FFmpeg عند توفره
+- دعم وضع `openai-assisted` إذا تم ضبط `OPENAI_API_KEY`
+- Transcription عبر OpenAI Whisper API
+- Translation عبر OpenAI Chat API
+- TTS عبر OpenAI Speech API
+- إنشاء ملفات حقيقية إضافية عند توفر المفاتيح:
+  - Source Transcript
+  - Source Segments JSON
+  - SRT Source
+  - SRT لكل لغة هدف
+  - Dubbed WAV لكل لغة
+  - Dubbed MP4 لكل لغة
+- fallback تلقائي إلى وضع Hybrid Demo إذا لم يتم ضبط مفاتيح الذكاء الاصطناعي
+
+## ما الذي ينقص للوصول إلى مستوى سينمائي أقوى؟
+1. Diarization حقيقي بدل الإسناد heuristics
    - pyannote أو بديل مناسب
-3. Translation
-   - نموذج ترجمة أو API قوي
-4. TTS متعدد الأصوات
-   - ElevenLabs / Azure / Coqui / Fish Audio / Cartesia أو غيرها
-5. Voice assignment لكل شخصية
-6. Lip Sync
+2. Voice assignment أكثر احترافية لكل شخصية
+3. Lip Sync فعلي على مستوى الوجوه
    - Wav2Lip / SadTalker / Video Retalking أو بديل إنتاجي
-7. Queue + GPU workers
+4. Queue + GPU workers للإنتاج الكبير
    - Redis + Celery / Dramatiq
-8. تخزين سحابي
+5. تخزين سحابي دائم
    - S3 أو Cloudflare R2
+6. مراجعة بشرية وتحرير النص قبل التصدير النهائي
 
 ## ملاحظة صريحة
-النسخة الحالية أصبحت تعكس هذه القدرات في المنتج والـ API، لكن التنفيذ السينمائي الحقيقي لهذه الوعود يحتاج دمج طبقة الذكاء الاصطناعي المذكورة أعلاه.
+النسخة الحالية أصبحت تحتوي على محرك مرحلة ثانية فعلي يبدأ المعالجة ويستطيع العمل مع OpenAI إذا تم توفير المفاتيح. أما الدبلجة السينمائية الكاملة للشخصيات مع مزامنة الوجوه بدقة عالية فما زالت تحتاج المرحلة التالية المذكورة أعلاه.
