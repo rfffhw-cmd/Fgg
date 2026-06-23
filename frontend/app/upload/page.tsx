@@ -6,13 +6,13 @@ export default function UploadPage() {
     <section className="page-section">
       <div className="container">
         <div style={{ marginBottom: 20 }}>
-          <div className="badge">إنشاء مشروع</div>
-          <h1 className="page-title">أدخل إعدادات الدبلجة وابدأ التنفيذ</h1>
-          <p className="lead">في هذه المرحلة تم ربط إنشاء المشروع فعليًا مع الـ API، ويمكن أيضًا رفع ملف فيديو إلى الخادم المحلي. الخطوة القادمة ستكون النقل إلى تخزين سحابي ورفع متعدد الأجزاء.</p>
+          <div className="badge">إنشاء مشروع دبلجة متقدم</div>
+          <h1 className="page-title">ارفع أي فيديو وحدد اللغات والأصوات والشخصيات</h1>
+          <p className="lead">الواجهة الآن مهيأة لمشاريع الأفلام والمشاهد متعددة الشخصيات: اكتشاف تلقائي للغة المصدر، إخراج إلى الإنجليزية والعربية والإسبانية، فصل المتحدثين، ومزامنة سريعة لكل شخصية.</p>
         </div>
 
         <div className="upload-grid">
-          <SectionCard title="بيانات المشروع" subtitle="هذه الاستمارة ترسل طلب إنشاء مشروع إلى FastAPI">
+          <SectionCard title="بيانات المشروع" subtitle="هذه الاستمارة ترسل إعدادات دبلجة متعددة اللغات ومتعددة الشخصيات إلى FastAPI">
             <ProjectForm />
           </SectionCard>
 
@@ -20,18 +20,18 @@ export default function UploadPage() {
             <SectionCard title="ما هو الجاهز الآن؟" subtitle="موجود فعليًا داخل الكود">
               <div className="notes-list">
                 <div className="note-item">واجهة Next.js متعددة الصفحات</div>
-                <div className="note-item">API لإنشاء وعرض المشاريع</div>
-                <div className="note-item">Endpoint مبدئي لرفع ملف داخل المشروع</div>
-                <div className="note-item">Docker Compose للتشغيل المحلي</div>
+                <div className="note-item">API لإنشاء وعرض المشاريع ورفع الفيديو</div>
+                <div className="note-item">إعدادات دبلجة إلى AR / EN / ES في مشروع واحد</div>
+                <div className="note-item">خيارات Multi-Speaker وLip Sync وSpeed Mode</div>
               </div>
             </SectionCard>
 
-            <SectionCard title="المرحلة القادمة" subtitle="لتحويله إلى منصة إنتاج فعلية">
+            <SectionCard title="ما الذي يلزم للتنفيذ الفعلي الكامل؟" subtitle="لتحويل هذه الإعدادات إلى محرك إنتاج سينمائي">
               <div className="notes-list">
-                <div className="note-item">ربط التخزين السحابي للملفات الكبيرة</div>
-                <div className="note-item">Queue لمعالجة الفيديوهات الطويلة</div>
-                <div className="note-item">دمج WhisperX والترجمة وTTS</div>
-                <div className="note-item">نظام مستخدمين واشتراكات وفواتير</div>
+                <div className="note-item">WhisperX + Diarization لاكتشاف اللغة وفصل الشخصيات</div>
+                <div className="note-item">Translation + TTS + Voice Cloning بإذن قانوني</div>
+                <div className="note-item">Lip Sync engine وربط التوقيت مع كل وجه</div>
+                <div className="note-item">GPU Workers وQueue للإخراج السريع</div>
               </div>
             </SectionCard>
           </div>

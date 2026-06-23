@@ -7,8 +7,12 @@ const langMap: Record<string, string> = {
   ar: 'العربية',
   en: 'English',
   es: 'Español',
-  auto: 'تلقائي',
+  auto: 'اكتشاف تلقائي',
 };
+
+function formatLanguage(code: string) {
+  return langMap[code] ?? code.toUpperCase();
+}
 
 export default async function ProcessingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -21,7 +25,7 @@ export default async function ProcessingPage({ params }: { params: Promise<{ id:
           <div className="badge">متابعة المعالجة</div>
           <h1 className="page-title">{project.title}</h1>
           <p className="lead">
-            {langMap[project.source_language]} ← {langMap[project.target_language]} • {project.duration_label}
+            {formatLanguage(project.source_language)} ← {project.target_languages.map(formatLanguage).join(' / ')} • {project.duration_label}
           </p>
         </div>
 
@@ -54,13 +58,30 @@ export default async function ProcessingPage({ params }: { params: Promise<{ id:
             </div>
           </SectionCard>
 
-          <SectionCard title="بيانات المشروع" subtitle="المدخلات والمخرجات المتوقعة">
+          <SectionCard title="بيانات المشروع" subtitle="إعدادات الدبلجة الحالية">
             <div className="notes-list">
               <div className="note-item">المعرف: {project.id}</div>
               <div className="note-item">الملف: {project.file_name ?? 'لم يتم إرفاق ملف بعد'}</div>
-              <div className="note-item">نوع الصوت: {project.voice_type}</div>
-              <div className="note-item">المخرجات: {project.outputs.join(', ').toUpperCase()}</div>
+              <div className="note-item">نوع الصوت الأساسي: {project.voice_type}</div>
+              <div className="note-item">اللغات النهائية: {project.target_languages.map(formatLanguage).join(' / ')}</div>
+              <div className="note-item">وضع السرعة: {project.speed_mode}</div>
+              <div className="note-item">عدد الشخصيات المكتشفة: {project.detected_speakers}</div>
+              <div className="note-item">فصل المتحدثين: {project.speaker_separation ? 'مفعل' : 'غير مفعل'}</div>
+              <div className="note-item">مزامنة الشفاه: {project.lip_sync ? 'مفعلة' : 'غير مفعلة'}</div>
             </div>
+
+            {project.speaker_profiles.length ? (
+              <div className="upload-box" style={{ marginTop: 16 }}>
+                <strong>توزيع الأصوات على الشخصيات</strong>
+                <div className="notes-list" style={{ marginTop: 12 }}>
+                  {project.speaker_profiles.map((profile) => (
+                    <div key={profile} className="note-item">
+                      {profile}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {project.notes ? (
               <div className="upload-box" style={{ marginTop: 16 }}>

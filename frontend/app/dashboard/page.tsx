@@ -7,8 +7,12 @@ const langMap: Record<string, string> = {
   ar: 'العربية',
   en: 'English',
   es: 'Español',
-  auto: 'تلقائي',
+  auto: 'اكتشاف تلقائي',
 };
+
+function formatLanguage(code: string) {
+  return langMap[code] ?? code.toUpperCase();
+}
 
 export default async function DashboardPage() {
   const projects = await getProjects();
@@ -18,15 +22,15 @@ export default async function DashboardPage() {
       <div className="container">
         <div style={{ marginBottom: 20 }}>
           <div className="badge">لوحة التحكم</div>
-          <h1 className="page-title">إدارة مشاريع الدبلجة</h1>
-          <p className="lead">هذه الصفحة تقرأ مباشرة من الـ API إن كان متاحًا، وتستخدم بيانات تجريبية احتياطية إن لم يكن.</p>
+          <h1 className="page-title">إدارة مشاريع الدبلجة متعددة اللغات والشخصيات</h1>
+          <p className="lead">تعرض اللوحة الآن اللغات المستهدفة، وضع السرعة، وحالة دعم المتحدثين المتعددين لكل مشروع.</p>
         </div>
 
         <div className="metric-grid" style={{ marginBottom: 20 }}>
           <MetricCard label="إجمالي المشاريع" value={String(projects.length)} />
           <MetricCard label="قيد المعالجة" value={String(projects.filter((p) => p.status === 'processing').length)} />
           <MetricCard label="مكتملة" value={String(projects.filter((p) => p.status === 'completed').length)} />
-          <MetricCard label="جاهزة للمراجعة" value={String(projects.filter((p) => p.status === 'review').length)} />
+          <MetricCard label="مشاريع Multi-Speaker" value={String(projects.filter((p) => p.multi_speaker).length)} />
         </div>
 
         <div className="dashboard-grid">
@@ -38,7 +42,10 @@ export default async function DashboardPage() {
                     <div>
                       <strong>{project.title}</strong>
                       <p className="muted compact">
-                        {langMap[project.source_language]} ← {langMap[project.target_language]} • {project.duration_label}
+                        {formatLanguage(project.source_language)} ← {project.target_languages.map(formatLanguage).join(' / ')} • {project.duration_label}
+                      </p>
+                      <p className="muted compact">
+                        {project.multi_speaker ? 'متعدد الشخصيات' : 'متحدث واحد'} • {project.lip_sync ? 'Lip Sync مفعل' : 'بدون Lip Sync'} • سرعة {project.speed_mode}
                       </p>
                     </div>
                     <StatusBadge status={project.status} />
@@ -70,10 +77,10 @@ export default async function DashboardPage() {
                 + إنشاء مشروع جديد
               </Link>
               <Link href="/processing/proj_demo_001" className="note-item">
-                متابعة مشروع تجريبي
+                متابعة مشروع فيلم متعدد الشخصيات
               </Link>
               <Link href="/result/proj_demo_003" className="note-item">
-                فتح نتيجة مكتملة
+                فتح نتيجة مكتملة متعددة اللغات
               </Link>
               <Link href="/admin" className="note-item">
                 الذهاب إلى لوحة الإدارة

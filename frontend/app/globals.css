@@ -429,6 +429,27 @@ textarea {
   border-radius: 18px;
 }
 
+.toggle-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #dce6ff;
+}
+
+.toggle-item input {
+  accent-color: var(--secondary);
+}
+
 .upload-box {
   border: 1px dashed rgba(141, 213, 255, 0.24);
   background: rgba(33, 212, 253, 0.06);

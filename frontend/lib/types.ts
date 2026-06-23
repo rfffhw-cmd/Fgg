@@ -1,13 +1,19 @@
-export type LanguageCode = 'auto' | 'ar' | 'en' | 'es';
+export type LanguageCode = string;
+export type TargetLanguage = 'ar' | 'en' | 'es';
 export type ProjectStatus = 'queued' | 'processing' | 'review' | 'completed';
 export type StepStatus = 'pending' | 'processing' | 'done';
+export type SpeedMode = 'fast' | 'balanced' | 'studio';
 
 export interface ProjectSummary {
   id: string;
   title: string;
   source_language: LanguageCode;
-  target_language: 'ar' | 'en' | 'es';
+  target_language: TargetLanguage;
+  target_languages: TargetLanguage[];
   voice_type: string;
+  multi_speaker: boolean;
+  lip_sync: boolean;
+  speed_mode: SpeedMode;
   status: ProjectStatus;
   progress: number;
   duration_label: string;
@@ -27,6 +33,9 @@ export interface ProjectDetail extends ProjectSummary {
   steps: ProcessingStep[];
   file_name?: string | null;
   file_url?: string | null;
+  speaker_separation: boolean;
+  detected_speakers: number;
+  speaker_profiles: string[];
 }
 
 export interface AdminMetrics {

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .crud import attach_file, create_project, ensure_seed_data, get_admin_metrics, get_project, list_projects
 from .database import Base, SessionLocal, engine, get_db
+from .migrations import run_schema_migrations
 from .schemas import AdminMetrics, ProjectCreate, ProjectDetail, ProjectSummary, ProjectUploadResponse
 from .storage import STORAGE_DIR, ensure_storage_dir, save_upload_file
 
@@ -18,6 +19,7 @@ from .storage import STORAGE_DIR, ensure_storage_dir, save_upload_file
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    run_schema_migrations(engine)
     ensure_storage_dir()
     db = SessionLocal()
     try:

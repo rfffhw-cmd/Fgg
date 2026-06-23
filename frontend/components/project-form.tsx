@@ -16,11 +16,19 @@ export function ProjectForm() {
     setMessage(null);
     setError(null);
 
+    const selectedTargets = formData.getAll('target_languages').map(String).filter(Boolean);
+    const targetLanguages = selectedTargets.length ? selectedTargets : ['ar', 'en', 'es'];
+
     const payload = {
       title: String(formData.get('title') || ''),
       source_language: String(formData.get('source_language') || 'auto'),
-      target_language: String(formData.get('target_language') || 'ar'),
+      target_language: String(targetLanguages[0] || 'ar'),
+      target_languages: targetLanguages,
       voice_type: String(formData.get('voice_type') || 'natural_female'),
+      multi_speaker: formData.get('multi_speaker') === 'on',
+      speaker_separation: formData.get('speaker_separation') === 'on',
+      lip_sync: formData.get('lip_sync') === 'on',
+      speed_mode: String(formData.get('speed_mode') || 'balanced'),
       notes: String(formData.get('notes') || ''),
     };
 
@@ -73,31 +81,43 @@ export function ProjectForm() {
       <div className="form-grid">
         <label className="field full">
           <span>اسم المشروع</span>
-          <input name="title" className="input" defaultValue="Marketing Campaign Video" required />
+          <input name="title" className="input" defaultValue="Epic Movie Trailer" required />
         </label>
 
         <label className="field">
           <span>لغة المصدر</span>
-          <select name="source_language" className="input" defaultValue="en">
-            <option value="auto">تلقائي</option>
+          <select name="source_language" className="input" defaultValue="auto">
+            <option value="auto">اكتشاف تلقائي — أي لغة</option>
             <option value="ar">العربية</option>
             <option value="en">English</option>
             <option value="es">Español</option>
+            <option value="other">لغة أخرى</option>
           </select>
         </label>
 
         <label className="field">
-          <span>اللغة المستهدفة</span>
-          <select name="target_language" className="input" defaultValue="ar">
-            <option value="ar">العربية</option>
-            <option value="en">English</option>
-            <option value="es">Español</option>
+          <span>نوع المشروع</span>
+          <select className="input" defaultValue="movie_scene">
+            <option value="movie_scene">فيلم / مشهد متعدد الشخصيات</option>
+            <option value="podcast">بودكاست / حوار</option>
+            <option value="course">دورة / شرح</option>
+            <option value="marketing">إعلان / منتج</option>
           </select>
         </label>
 
+        <div className="field full">
+          <span>اللغات المستهدفة</span>
+          <div className="toggle-grid">
+            <label className="toggle-item"><input type="checkbox" name="target_languages" value="ar" defaultChecked /> العربية</label>
+            <label className="toggle-item"><input type="checkbox" name="target_languages" value="en" defaultChecked /> English</label>
+            <label className="toggle-item"><input type="checkbox" name="target_languages" value="es" defaultChecked /> Español</label>
+          </div>
+        </div>
+
         <label className="field">
-          <span>نوع الصوت</span>
-          <select name="voice_type" className="input">
+          <span>نوع الأصوات</span>
+          <select name="voice_type" className="input" defaultValue="cinematic_multi_cast">
+            <option value="cinematic_multi_cast">سينمائي متعدد الشخصيات</option>
             <option value="natural_female">صوت طبيعي — أنثى</option>
             <option value="natural_male">صوت طبيعي — ذكر</option>
             <option value="marketing_voice">صوت تسويقي</option>
@@ -106,12 +126,11 @@ export function ProjectForm() {
         </label>
 
         <label className="field">
-          <span>أسلوب الإلقاء</span>
-          <select className="input" defaultValue="طبيعي">
-            <option>طبيعي</option>
-            <option>رسمي</option>
-            <option>تعليمي</option>
-            <option>إعلاني</option>
+          <span>وضع السرعة</span>
+          <select name="speed_mode" className="input" defaultValue="balanced">
+            <option value="fast">سريع</option>
+            <option value="balanced">متوازن</option>
+            <option value="studio">ستوديو / أعلى جودة</option>
           </select>
         </label>
 
@@ -120,7 +139,7 @@ export function ProjectForm() {
           <textarea
             name="notes"
             className="input textarea"
-            defaultValue="احتفظ بالموسيقى الخلفية واجعل النبرة مناسبة للمحتوى التسويقي."
+            defaultValue="افصل الشخصيات تلقائيًا، وخصص لكل شخصية صوتًا مختلفًا مع مزامنة سريعة للشفاه وإخراج بالعربية والإنجليزية والإسبانية."
           />
         </label>
       </div>
@@ -128,9 +147,15 @@ export function ProjectForm() {
       <div className="upload-box">
         <div>
           <strong>رفع الملف</strong>
-          <p className="muted compact">يمكن الآن رفع ملف فيديو فعليًا إلى الخادم المحلي. الخطوة القادمة ستكون نقل هذا الرفع إلى S3 أو Cloudflare R2 ودعم multipart upload.</p>
+          <p className="muted compact">يمكن الآن رفع ملف فيديو فعليًا إلى الخادم المحلي. الخطوة التالية للإنتاج الحقيقي ستكون التخزين السحابي + Multipart Upload + Queue للمعالجة الطويلة.</p>
         </div>
         <input className="input" type="file" name="video_file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.avi,.webm" />
+      </div>
+
+      <div className="toggle-grid" style={{ marginTop: 16 }}>
+        <label className="toggle-item"><input type="checkbox" name="multi_speaker" defaultChecked /> فصل المتحدثين تلقائيًا</label>
+        <label className="toggle-item"><input type="checkbox" name="speaker_separation" defaultChecked /> صوت مستقل لكل شخصية</label>
+        <label className="toggle-item"><input type="checkbox" name="lip_sync" defaultChecked /> مزامنة الشفاه مع كل شخصية</label>
       </div>
 
       <div className="inline-actions">

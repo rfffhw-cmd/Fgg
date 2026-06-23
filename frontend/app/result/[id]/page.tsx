@@ -7,8 +7,12 @@ const langMap: Record<string, string> = {
   ar: 'العربية',
   en: 'English',
   es: 'Español',
-  auto: 'تلقائي',
+  auto: 'اكتشاف تلقائي',
 };
+
+function formatLanguage(code: string) {
+  return langMap[code] ?? code.toUpperCase();
+}
 
 export default async function ResultPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +27,7 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             <div className="badge">النتيجة النهائية</div>
             <h1 className="page-title">{project.title}</h1>
             <p className="lead">
-              {langMap[project.source_language]} ← {langMap[project.target_language]}
+              {formatLanguage(project.source_language)} ← {project.target_languages.map(formatLanguage).join(' / ')}
             </p>
           </div>
           <StatusBadge status={project.status === 'completed' ? 'completed' : 'review'} />
@@ -54,8 +58,8 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
             )}
 
             <div className="upload-box" style={{ marginTop: 16 }}>
-              <strong>آخر ملاحظة</strong>
-              <p className="muted compact">يمكن في المرحلة القادمة إضافة محرر نصوص للترجمة قبل إعادة التصدير وربط المخرجات النهائية المدبلجة.</p>
+              <strong>ملخص النتيجة</strong>
+              <p className="muted compact">هذا المشروع مهيأ لإخراج العربية والإنجليزية والإسبانية مع الاحتفاظ بصوت مستقل لكل شخصية ومزامنة سريعة للصورة مع الصوت.</p>
             </div>
           </SectionCard>
 
@@ -65,12 +69,25 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
                 {project.outputs.map((output) => (
                   <div key={output} className="export-item row-between">
                     <div>
-                      <strong>{output.toUpperCase()}</strong>
+                      <strong>{output}</strong>
                       <p className="muted compact">مخرج جاهز للتنزيل</p>
                     </div>
                     <button className="button secondary" type="button">
                       تنزيل
                     </button>
+                  </div>
+                ))}
+              </div>
+            </SectionCard>
+
+            <SectionCard title="الأصوات والشخصيات" subtitle="ملخص الشخصيات المكتشفة">
+              <div className="notes-list">
+                <div className="note-item">عدد الشخصيات: {project.detected_speakers}</div>
+                <div className="note-item">Lip Sync: {project.lip_sync ? 'مفعل' : 'غير مفعل'}</div>
+                <div className="note-item">Speed Mode: {project.speed_mode}</div>
+                {project.speaker_profiles.map((profile) => (
+                  <div key={profile} className="note-item">
+                    {profile}
                   </div>
                 ))}
               </div>

@@ -11,29 +11,48 @@ from .schemas import ProjectCreate
 SEED_PROJECTS = [
     {
         "id": "proj_demo_001",
-        "title": "Marketing Campaign Video",
-        "source_language": "en",
+        "title": "Epic Movie Trailer",
+        "source_language": "auto",
         "target_language": "ar",
-        "voice_type": "natural_female",
+        "target_languages": ["ar", "en", "es"],
+        "voice_type": "cinematic_multi_cast",
+        "multi_speaker": True,
+        "speaker_separation": True,
+        "lip_sync": True,
+        "speed_mode": "balanced",
+        "detected_speakers": 4,
+        "speaker_profiles": [
+            "الشخصية 1 → صوت عربي رجالي عميق",
+            "الشخصية 2 → صوت عربي نسائي درامي",
+            "الشخصية 3 → صوت إنجليزي شبابي",
+            "الشخصية 4 → صوت إسباني قوي",
+        ],
         "status": "processing",
         "progress": 72,
         "duration_label": "01:48:39",
-        "notes": "احتفظ بالموسيقى الخلفية واجعل النبرة إعلانية وواضحة.",
-        "outputs": ["mp4", "srt", "txt"],
-        "file_name": "marketing-campaign.mp4",
+        "notes": "اكتشاف تلقائي للغة المصدر مع فصل المتحدثين ومزامنة كل شخصية بصوت مستقل وإخراج سريع.",
+        "outputs": ["MP4 لكل لغة", "SRT متعدد اللغات", "TXT النص الكامل"],
+        "file_name": "epic-movie-trailer.mp4",
         "stored_path": None,
     },
     {
         "id": "proj_demo_002",
-        "title": "Corporate Training",
+        "title": "Corporate Training Global",
         "source_language": "ar",
         "target_language": "en",
+        "target_languages": ["en", "es"],
         "voice_type": "natural_male",
+        "multi_speaker": False,
+        "speaker_separation": False,
+        "lip_sync": False,
+        "speed_mode": "fast",
+        "detected_speakers": 1,
+        "speaker_profiles": ["المتحدث الرئيسي → صوت إنجليزي تدريبي واضح"],
         "status": "review",
         "progress": 93,
         "duration_label": "02:14:11",
-        "notes": "التركيز على الوضوح التعليمي وتقليل السرعة قليلًا.",
-        "outputs": ["mp4", "srt", "txt", "mp3"],
+        "notes": "نسخة تدريبية سريعة بإخراج إنجليزي وإسباني بدون مزامنة شفاه كاملة.",
+        "outputs": ["MP4 لكل لغة", "SRT", "MP3"],
         "file_name": "corporate-training.mov",
         "stored_path": None,
     },
@@ -42,12 +61,22 @@ SEED_PROJECTS = [
         "title": "Product Demo LATAM",
         "source_language": "es",
         "target_language": "en",
+        "target_languages": ["en", "ar"],
         "voice_type": "marketing_voice",
+        "multi_speaker": True,
+        "speaker_separation": True,
+        "lip_sync": True,
+        "speed_mode": "studio",
+        "detected_speakers": 2,
+        "speaker_profiles": [
+            "المقدمة → صوت إنجليزي تسويقي",
+            "الضيف → صوت عربي احترافي",
+        ],
         "status": "completed",
         "progress": 100,
         "duration_label": "00:37:45",
-        "notes": "نسخة موجهة للسوق الأمريكي.",
-        "outputs": ["mp4", "srt", "txt", "mp3"],
+        "notes": "نسخة موجهة لسوقين مختلفين مع الحفاظ على اختلاف الأصوات بين الشخصيات.",
+        "outputs": ["MP4 لكل لغة", "SRT", "TXT", "MP3"],
         "file_name": "latam-product-demo.mkv",
         "stored_path": None,
     },
@@ -69,22 +98,22 @@ def _build_steps(progress: int, status: str) -> list[dict]:
         {
             "key": "upload",
             "label": "رفع الملف والتحقق",
-            "description": "حفظ الفيديو في التخزين وفحص الصيغة والحجم.",
+            "description": "حفظ الفيديو في التخزين وفحص الصيغة والحجم وتحضير المقاطع.",
         },
         {
-            "key": "transcription",
-            "label": "استخراج النص والتوقيت",
-            "description": "تحويل الكلام إلى نص مع كشف اللغة والمتحدثين.",
+            "key": "diarization",
+            "label": "اكتشاف اللغة وفصل المتحدثين",
+            "description": "تحديد لغة المصدر تلقائيًا وفصل كل شخصية مع التوقيت الخاص بها.",
         },
         {
             "key": "translation",
-            "label": "الترجمة وتوليد الأصوات",
-            "description": "ترجمة النص للغة الهدف ثم إنشاء المقاطع الصوتية.",
+            "label": "الترجمة وتخصيص الأصوات",
+            "description": "ترجمة الحوار إلى العربية والإنجليزية والإسبانية ثم إسناد صوت مختلف لكل شخصية.",
         },
         {
             "key": "render",
-            "label": "الدمج والإخراج النهائي",
-            "description": "دمج الصوت الجديد مع الفيديو وتوليد ملفات التصدير.",
+            "label": "مزامنة الشفاه والإخراج السريع",
+            "description": "مزامنة الصوت مع كل شخصية وتجهيز ملفات MP4 النهائية بأسرع وضع ممكن.",
         },
     ]
 
@@ -111,7 +140,11 @@ def to_summary(project: Project) -> dict:
         "title": project.title,
         "source_language": project.source_language,
         "target_language": project.target_language,
+        "target_languages": project.target_languages or [project.target_language],
         "voice_type": project.voice_type,
+        "multi_speaker": project.multi_speaker,
+        "lip_sync": project.lip_sync,
+        "speed_mode": project.speed_mode,
         "status": project.status,
         "progress": project.progress,
         "duration_label": project.duration_label,
@@ -129,6 +162,9 @@ def to_detail(project: Project) -> dict:
         "steps": _build_steps(project.progress, project.status),
         "file_name": project.file_name,
         "file_url": file_url,
+        "speaker_separation": project.speaker_separation,
+        "detected_speakers": project.detected_speakers,
+        "speaker_profiles": project.speaker_profiles or [],
     }
 
 
@@ -145,17 +181,25 @@ def get_project(db: Session, project_id: str) -> dict | None:
 
 
 def create_project(db: Session, payload: ProjectCreate) -> dict:
+    target_languages = payload.target_languages or [payload.target_language]
     project = Project(
         id=f"proj_{uuid4().hex[:10]}",
         title=payload.title,
         source_language=payload.source_language,
         target_language=payload.target_language,
+        target_languages=target_languages,
         voice_type=payload.voice_type,
+        multi_speaker=payload.multi_speaker,
+        speaker_separation=payload.speaker_separation,
+        lip_sync=payload.lip_sync,
+        speed_mode=payload.speed_mode,
+        detected_speakers=0,
+        speaker_profiles=[],
         status="queued",
         progress=5,
-        duration_label="غير معروف بعد",
+        duration_label="قيد التحليل الذكي",
         notes=payload.notes,
-        outputs=["mp4", "srt", "txt"],
+        outputs=["MP4 لكل لغة", "SRT متعدد اللغات", "TXT النص الكامل"],
     )
     db.add(project)
     db.commit()
@@ -173,8 +217,19 @@ def attach_file(db: Session, project_id: str, file_name: str, stored_path: str) 
     if project.status == "queued":
         project.status = "processing"
         project.progress = 18
-        if project.duration_label == "غير معروف بعد":
-            project.duration_label = "قيد التحليل"
+        project.detected_speakers = 4 if project.multi_speaker else 1
+        project.speaker_profiles = (
+            [
+                "شخصية 1 → صوت مخصص 1",
+                "شخصية 2 → صوت مخصص 2",
+                "شخصية 3 → صوت مخصص 3",
+                "شخصية 4 → صوت مخصص 4",
+            ]
+            if project.multi_speaker
+            else ["المتحدث الرئيسي → صوت واحد مخصص"]
+        )
+        if project.duration_label == "قيد التحليل الذكي":
+            project.duration_label = "قيد تحليل اللغة والمتحدثين"
 
     db.add(project)
     db.commit()
