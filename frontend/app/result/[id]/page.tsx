@@ -22,6 +22,9 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
     ...asset,
     fullUrl: `${getApiUrl()}${asset.url}`,
   }));
+  const dubbedVideoAsset = assets.find((asset) => asset.kind === 'mp4');
+  const previewUrl = dubbedVideoAsset?.fullUrl ?? uploadedVideoUrl;
+  const showingOriginalVideo = !dubbedVideoAsset && Boolean(uploadedVideoUrl);
 
   return (
     <section className="page-section">
@@ -38,17 +41,23 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
         </div>
 
         <div className="result-grid">
-          <SectionCard title="المعاينة" subtitle="إذا تم رفع ملف فسيظهر رابط مباشر من الخادم">
-            {uploadedVideoUrl ? (
+          <SectionCard title="المعاينة" subtitle="يتم عرض النسخة المدبلجة إذا كانت جاهزة، وإلا فستظهر النسخة الأصلية مع تنبيه واضح">
+            {previewUrl ? (
               <div>
                 <video controls style={{ width: '100%', borderRadius: 18, background: '#000' }}>
-                  <source src={uploadedVideoUrl} />
+                  <source src={previewUrl} />
                   متصفحك لا يدعم تشغيل الفيديو.
                 </video>
                 <div className="inline-actions" style={{ marginTop: 14 }}>
-                  <a className="button secondary" href={uploadedVideoUrl} target="_blank" rel="noreferrer">
-                    فتح الفيديو المرفوع
-                  </a>
+                  {dubbedVideoAsset ? (
+                    <a className="button secondary" href={previewUrl} target="_blank" rel="noreferrer">
+                      فتح النسخة المدبلجة
+                    </a>
+                  ) : (
+                    <a className="button secondary" href={previewUrl} target="_blank" rel="noreferrer">
+                      فتح النسخة الأصلية المرفوعة
+                    </a>
+                  )}
                 </div>
               </div>
             ) : (
@@ -61,9 +70,20 @@ export default async function ResultPage({ params }: { params: Promise<{ id: str
               </div>
             )}
 
+            {showingOriginalVideo ? (
+              <div className="upload-box" style={{ marginTop: 16, borderColor: 'rgba(245, 158, 11, 0.4)' }}>
+                <strong>تنبيه مهم</strong>
+                <p className="muted compact">
+                  الفيديو المعروض الآن هو <strong>النسخة الأصلية</strong> وليس نسخة مدبلجة نهائية، لأن المحرك لم ينتج ملف MP4 مدبلج بعد. هذا يحدث عادة عند العمل في وضع تجريبي أو عند غياب مزود دبلجة فعلي / خادم GPU.
+                </p>
+              </div>
+            ) : null}
+
             <div className="upload-box" style={{ marginTop: 16 }}>
               <strong>ملخص النتيجة</strong>
-              <p className="muted compact">وضع المحرك الحالي: {project.render_mode}. هذه المرحلة تبني تحليل الفيديو، فصل المتحدثين، وتجهيز الملفات الأولية قبل ربط مزودات الدبلجة النهائية.</p>
+              <p className="muted compact">
+                وضع المحرك الحالي: {project.render_mode}. إذا وجدت ملف MP4 ضمن الملفات المتاحة فهذه هي النسخة المدبلجة، أما إذا لم يظهر ملف MP4 فالمتاح حاليًا مجرد تحليل وملفات وسيطة.
+              </p>
             </div>
 
             {project.transcript_preview ? (

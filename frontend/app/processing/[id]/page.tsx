@@ -96,6 +96,17 @@ export default async function ProcessingPage({ params }: { params: Promise<{ id:
               </div>
             ) : null}
 
+            <div className="upload-box" style={{ marginTop: 16 }}>
+              <strong>وضع المحرك الحالي</strong>
+              <p className="muted compact">
+                {project.render_mode === 'self-hosted'
+                  ? 'المشروع يعمل على محرك محلي Self-hosted.'
+                  : project.render_mode === 'openai-assisted'
+                    ? 'المشروع يعمل على مزود ذكاء اصطناعي خارجي.'
+                    : 'المشروع يعمل حاليًا في وضع تجريبي/تحليلي، وقد لا ينتج فيديو مدبلج نهائي.'}
+              </p>
+            </div>
+
             {project.notes ? (
               <div className="upload-box" style={{ marginTop: 16 }}>
                 <strong>ملاحظات</strong>
