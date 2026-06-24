@@ -88,19 +88,37 @@ docker compose up --build
 3. إذا اختار المستخدم ملف فيديو، يتم رفعه إلى الخادم وربطه بالمشروع
 4. تظهر بيانات المشروع في لوحة التحكم وصفحة المعالجة
 
+## التشغيل Self-Hosted
+### تثبيت الحزم الإضافية
+```bash
+cd backend
+pip install -r requirements.txt
+pip install -r requirements-selfhosted.txt
+```
+
+### تشغيل الوضع المحلي الكامل
+```bash
+export DUBBING_PROVIDER=self_hosted
+export SELF_HOSTED_ENABLED=true
+export SELF_HOSTED_DEVICE=cuda
+uvicorn app.main:app --reload --port 8000
+```
+
+أو استخدم:
+```bash
+docker compose -f docker-compose.selfhosted.yml up --build
+```
+
 ## ما الذي ينقص ليصبح منتجًا إنتاجيًا كاملًا؟
 1. رفع مباشر إلى S3 أو Cloudflare R2
 2. Multipart upload للملفات الضخمة
 3. Queue للمعالجة: Redis + Celery / Dramatiq
-4. Pipeline الدبلجة:
-   - FFmpeg
-   - WhisperX
-   - Translation
-   - TTS
-5. PostgreSQL مُدار سحابيًا للإنتاج
-6. نظام مستخدمين ومصادقة حقيقية
-7. اشتراكات ومدفوعات
-8. WebSocket أو SSE لتحديث التقدم لحظيًا
+4. Diarization حقيقي لكل شخصية
+5. Lip Sync فعلي للفيديو
+6. PostgreSQL مُدار سحابيًا للإنتاج
+7. نظام مستخدمين ومصادقة حقيقية
+8. اشتراكات ومدفوعات
+9. WebSocket أو SSE لتحديث التقدم لحظيًا
 
 ## نشر مقترح
 - Frontend على Vercel

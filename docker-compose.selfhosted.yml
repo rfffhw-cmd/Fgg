@@ -1,0 +1,57 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_URL: http://backend:8000
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      BACKEND_CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      DATABASE_URL: postgresql+psycopg://dubai:dubai@db:5432/dubai
+      STORAGE_DIR: /app/uploads
+      DUBBING_PROVIDER: self_hosted
+      SELF_HOSTED_ENABLED: "true"
+      SELF_HOSTED_DEVICE: cuda
+      SELF_HOSTED_MODELS_DIR: /app/models
+      SELF_HOSTED_WHISPER_MODEL: large-v3
+      SELF_HOSTED_TRANSLATION_MODEL: facebook/nllb-200-distilled-600M
+      SELF_HOSTED_TTS_MODEL: tts_models/multilingual/multi-dataset/xtts_v2
+    volumes:
+      - backend_uploads:/app/uploads
+      - selfhosted_models:/app/models
+    depends_on:
+      - db
+    # For a GPU host, uncomment the section below or adapt it to your runtime:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - capabilities: [gpu]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dubai
+      POSTGRES_USER: dubai
+      POSTGRES_PASSWORD: dubai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+  backend_uploads:
+  selfhosted_models:

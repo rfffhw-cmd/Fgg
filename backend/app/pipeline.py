@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .database import SessionLocal
 from .media_utils import (
@@ -21,10 +22,19 @@ from .media_utils import (
 from .models import Project
 from .openai_provider import (
     is_configured as openai_configured,
-    pick_voice,
-    synthesize_speech,
-    transcribe_audio,
-    translate_texts,
+    pick_voice as openai_pick_voice,
+    synthesize_speech as openai_synthesize_speech,
+    transcribe_audio as openai_transcribe_audio,
+    translate_texts as openai_translate_texts,
+)
+from .selfhosted_provider import (
+    is_available as selfhosted_available,
+    is_enabled as selfhosted_enabled,
+    missing_dependencies as selfhosted_missing_dependencies,
+    pick_voice as selfhosted_pick_voice,
+    synthesize_speech as selfhosted_synthesize_speech,
+    transcribe_audio as selfhosted_transcribe_audio,
+    translate_texts as selfhosted_translate_texts,
 )
 from .storage import STORAGE_DIR
 
@@ -135,16 +145,16 @@ def _prepare_segments(transcription: dict[str, Any], multi_speaker: bool) -> tup
             }
         ]
 
-    speaker_count = max(1, (max(segment["speaker_index"] for segment in prepared) + 1))
+    speaker_count = max(1, max(segment["speaker_index"] for segment in prepared) + 1)
     speaker_profiles = (
-        [f"شخصية {index + 1} → voice {pick_voice(index)}" for index in range(speaker_count)]
+        [f"شخصية {index + 1} → voice profile {index + 1}" for index in range(speaker_count)]
         if multi_speaker
-        else [f"المتحدث الرئيسي → voice {pick_voice(0)}"]
+        else ["المتحدث الرئيسي → voice profile 1"]
     )
     return prepared, speaker_profiles
 
 
-def _create_placeholder_outputs(project: Project, input_path: Path, work_dir: Path, source_audio: Path | None) -> tuple[list[str], list[dict], str]:
+def _create_placeholder_outputs(project: Project, work_dir: Path, source_audio: Path | None) -> tuple[list[str], list[dict], str]:
     outputs: list[str] = []
     assets: list[dict] = []
 
@@ -160,7 +170,7 @@ def _create_placeholder_outputs(project: Project, input_path: Path, work_dir: Pa
     transcript_path = work_dir / "transcript_preview.txt"
     transcript_path.write_text(transcript_preview, encoding="utf-8")
     outputs.append("TXT Transcript Preview")
-    assets.append(_asset(project.id, "Transcript Preview", "txt", "transcript_preview.txt"))
+    assets.append(_asset(project.id, "Transcript Preview", "txt", transcript_path.name))
 
     manifest = {
         "project_id": project.id,
@@ -176,14 +186,14 @@ def _create_placeholder_outputs(project: Project, input_path: Path, work_dir: Pa
     manifest_path = work_dir / "dubbing_manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     outputs.append("JSON Manifest")
-    assets.append(_asset(project.id, "Dubbing Manifest", "json", "dubbing_manifest.json"))
+    assets.append(_asset(project.id, "Dubbing Manifest", "json", manifest_path.name))
 
     for target in project.target_languages or [project.target_language]:
-        srt_content = "1\n00:00:00,000 --> 00:00:04,000\nPlaceholder subtitle for language: {}\n".format(target)
+        srt_content = f"1\n00:00:00,000 --> 00:00:04,000\nPlaceholder subtitle for language: {target}\n"
         srt_path = work_dir / f"subtitles_{target}.srt"
         srt_path.write_text(srt_content, encoding="utf-8")
         outputs.append(f"SRT {target.upper()}")
-        assets.append(_asset(project.id, f"Subtitles {target.upper()}", "srt", f"subtitles_{target}.srt"))
+        assets.append(_asset(project.id, f"Subtitles {target.upper()}", "srt", srt_path.name))
 
     if source_audio and source_audio.exists():
         outputs.append("WAV Source Audio")
@@ -198,6 +208,9 @@ def _build_timed_audio_track(
     target_language: str,
     input_video: Path,
     work_dir: Path,
+    pick_voice_fn: Callable[[int], str],
+    synthesize_speech_fn: Callable[..., None],
+    render_mode: str,
 ) -> tuple[list[str], list[dict]]:
     outputs: list[str] = []
     assets: list[dict] = []
@@ -214,19 +227,23 @@ def _build_timed_audio_track(
             if generate_silence(gap, silence_path):
                 concat_parts.append(silence_path)
 
-        raw_tts_mp3 = audio_parts_dir / f"segment_{index:04d}.mp3"
-        voice = pick_voice(segment["speaker_index"])
-        synthesize_speech(segment["text"], voice, raw_tts_mp3)
+        raw_tts_path = audio_parts_dir / f"segment_{index:04d}.wav"
+        voice = pick_voice_fn(segment["speaker_index"])
+        language_for_tts = target_language if target_language in {"ar", "en", "es"} else "en"
+        if render_mode == "self-hosted":
+            synthesize_speech_fn(segment["text"], voice, raw_tts_path, language=language_for_tts)
+        else:
+            synthesize_speech_fn(segment["text"], voice, raw_tts_path)
 
-        adjusted_wav = audio_parts_dir / f"segment_{index:04d}.wav"
+        adjusted_wav = audio_parts_dir / f"segment_{index:04d}_timed.wav"
         target_duration = max(segment["end"] - segment["start"], 0.5)
-        stretched = stretch_audio_to_duration(raw_tts_mp3, target_duration, adjusted_wav)
+        stretched = stretch_audio_to_duration(raw_tts_path, target_duration, adjusted_wav)
         if not stretched:
             ok, _ = run_command([
                 "ffmpeg",
                 "-y",
                 "-i",
-                str(raw_tts_mp3),
+                str(raw_tts_path),
                 str(adjusted_wav),
             ])
             if not ok or not adjusted_wav.exists():
@@ -250,11 +267,21 @@ def _build_timed_audio_track(
     return outputs, assets
 
 
-def _process_with_openai(project: Project, input_path: Path, work_dir: Path, source_audio: Path) -> tuple[list[str], list[dict], str, list[str], int, str]:
+def _process_with_model_stack(
+    project: Project,
+    input_path: Path,
+    work_dir: Path,
+    source_audio: Path,
+    render_mode: str,
+    transcribe_fn: Callable[[Path], dict[str, Any]],
+    translate_fn: Callable[..., list[str]],
+    synthesize_speech_fn: Callable[..., None],
+    pick_voice_fn: Callable[[int], str],
+) -> tuple[list[str], list[dict], str, list[str], int, str]:
     outputs: list[str] = []
     assets: list[dict] = []
 
-    transcription = transcribe_audio(source_audio)
+    transcription = transcribe_fn(source_audio)
     transcript_text = transcription.get("text", "")
     source_language = transcription.get("language") or project.source_language
     segments, speaker_profiles = _prepare_segments(transcription, project.multi_speaker)
@@ -264,28 +291,26 @@ def _process_with_openai(project: Project, input_path: Path, work_dir: Path, sou
     transcript_path = work_dir / "transcript_source.txt"
     transcript_path.write_text(transcript_preview, encoding="utf-8")
     outputs.append("TXT Source Transcript")
-    assets.append(_asset(project.id, "Source Transcript", "txt", "transcript_source.txt"))
+    assets.append(_asset(project.id, "Source Transcript", "txt", transcript_path.name))
 
     segments_json_path = work_dir / "segments_source.json"
     segments_json_path.write_text(json.dumps(segments, ensure_ascii=False, indent=2), encoding="utf-8")
     outputs.append("JSON Source Segments")
-    assets.append(_asset(project.id, "Source Segments", "json", "segments_source.json"))
+    assets.append(_asset(project.id, "Source Segments", "json", segments_json_path.name))
 
     source_srt = work_dir / "subtitles_source.srt"
     _write_srt(segments, source_srt)
     outputs.append("SRT SOURCE")
-    assets.append(_asset(project.id, "Subtitles Source", "srt", "subtitles_source.srt"))
+    assets.append(_asset(project.id, "Subtitles Source", "srt", source_srt.name))
 
     for target in project.target_languages or [project.target_language]:
         label = LANGUAGE_LABELS.get(target, target)
-        translated_texts = translate_texts([segment["text"] for segment in segments], label)
-        translated_segments = [
-            {
-                **segment,
-                "text": translated_texts[index],
-            }
-            for index, segment in enumerate(segments)
-        ]
+        if render_mode == "self-hosted":
+            translated_texts = translate_fn([segment["text"] for segment in segments], target, source_language)
+        else:
+            translated_texts = translate_fn([segment["text"] for segment in segments], label)
+
+        translated_segments = [{**segment, "text": translated_texts[index]} for index, segment in enumerate(segments)]
 
         translated_json = work_dir / f"segments_{target}.json"
         translated_json.write_text(json.dumps(translated_segments, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -297,7 +322,16 @@ def _process_with_openai(project: Project, input_path: Path, work_dir: Path, sou
         outputs.append(f"SRT {target.upper()}")
         assets.append(_asset(project.id, f"Subtitles {target.upper()}", "srt", translated_srt.name))
 
-        language_outputs, language_assets = _build_timed_audio_track(project.id, translated_segments, target, input_path, work_dir)
+        language_outputs, language_assets = _build_timed_audio_track(
+            project.id,
+            translated_segments,
+            target,
+            input_path,
+            work_dir,
+            pick_voice_fn,
+            synthesize_speech_fn,
+            render_mode,
+        )
         outputs.extend(language_outputs)
         assets.extend(language_assets)
 
@@ -315,8 +349,18 @@ def _run_pipeline(project_id: str) -> None:
         finally:
             db.close()
 
-        engine_mode = "openai-assisted" if openai_configured() else "hybrid-demo"
-        _set_project_fields(project_id, status="processing", progress=20, render_mode=engine_mode)
+        provider_preference = os.getenv("DUBBING_PROVIDER", "auto").lower()
+        selected_mode = "hybrid-demo"
+        if provider_preference == "self_hosted":
+            selected_mode = "self-hosted"
+        elif provider_preference == "openai":
+            selected_mode = "openai-assisted"
+        elif selfhosted_available():
+            selected_mode = "self-hosted"
+        elif openai_configured():
+            selected_mode = "openai-assisted"
+
+        _set_project_fields(project_id, status="processing", progress=20, render_mode=selected_mode)
         _append_log(project_id, "تم إدخال المشروع إلى محرك الدبلجة.")
         time.sleep(1)
 
@@ -362,14 +406,64 @@ def _run_pipeline(project_id: str) -> None:
             if not project:
                 return
 
-            if openai_configured() and audio_ready:
+            outputs: list[str]
+            assets: list[dict]
+            transcript_preview: str
+
+            if selected_mode == "self-hosted":
+                if not selfhosted_enabled():
+                    _append_log(project_id, "تم طلب self-hosted لكن SELF_HOSTED_ENABLED غير مفعل. سيتم الرجوع لوضع Demo.")
+                    outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
+                    project.render_mode = "hybrid-demo"
+                elif not selfhosted_available():
+                    deps = ", ".join(selfhosted_missing_dependencies()) or "unknown"
+                    _append_log(project_id, f"لم تكتمل متطلبات self-hosted: {deps}. سيتم الرجوع لوضع Demo.")
+                    outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
+                    project.render_mode = "hybrid-demo"
+                elif not audio_ready:
+                    _append_log(project_id, "تعذر استخراج الصوت من الفيديو، لذلك لا يمكن تشغيل self-hosted على هذا الملف.")
+                    outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
+                    project.render_mode = "hybrid-demo"
+                else:
+                    try:
+                        project.processing_logs = list(project.processing_logs or []) + ["تم تفعيل وضع Self-Hosted المحلي."]
+                        outputs, assets, transcript_preview, speaker_profiles, detected_speakers, detected_language = _process_with_model_stack(
+                            project,
+                            input_path,
+                            work_dir,
+                            source_audio,
+                            "self-hosted",
+                            selfhosted_transcribe_audio,
+                            selfhosted_translate_texts,
+                            selfhosted_synthesize_speech,
+                            selfhosted_pick_voice,
+                        )
+                        project.source_language = detected_language or project.source_language
+                        project.speaker_profiles = speaker_profiles
+                        project.detected_speakers = detected_speakers
+                        project.render_mode = "self-hosted"
+                        logs = list(project.processing_logs or [])
+                        logs.append("اكتملت المعالجة المحلية: تفريغ، ترجمة، وبناء أصوات محلية أولية.")
+                        project.processing_logs = logs[-40:]
+                    except Exception as error:  # noqa: BLE001
+                        logs = list(project.processing_logs or [])
+                        logs.append(f"فشل self-hosted، تم الرجوع إلى الوضع التجريبي: {error}")
+                        project.processing_logs = logs[-40:]
+                        outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
+                        project.render_mode = "hybrid-demo"
+            elif selected_mode == "openai-assisted" and openai_configured() and audio_ready:
                 try:
                     project.processing_logs = list(project.processing_logs or []) + ["تم تفعيل وضع OpenAI-assisted للدبلجة الفعلية."]
-                    outputs, assets, transcript_preview, speaker_profiles, detected_speakers, detected_language = _process_with_openai(
+                    outputs, assets, transcript_preview, speaker_profiles, detected_speakers, detected_language = _process_with_model_stack(
                         project,
                         input_path,
                         work_dir,
                         source_audio,
+                        "openai-assisted",
+                        openai_transcribe_audio,
+                        openai_translate_texts,
+                        openai_synthesize_speech,
+                        openai_pick_voice,
                     )
                     project.source_language = detected_language or project.source_language
                     project.speaker_profiles = speaker_profiles
@@ -382,14 +476,21 @@ def _run_pipeline(project_id: str) -> None:
                     logs = list(project.processing_logs or [])
                     logs.append(f"فشل المسار الحقيقي، تم الرجوع إلى الوضع التجريبي: {error}")
                     project.processing_logs = logs[-40:]
-                    outputs, assets, transcript_preview = _create_placeholder_outputs(project, input_path, work_dir, source_audio if source_audio.exists() else None)
+                    outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
                     project.render_mode = "hybrid-demo"
             else:
-                if not openai_configured():
-                    _append_log(project_id, "لم يتم العثور على OPENAI_API_KEY، سيتم استخدام وضع Hybrid Demo.")
-                elif not audio_ready:
+                if selected_mode == "openai-assisted" and not openai_configured():
+                    _append_log(project_id, "تم طلب OpenAI لكن المفتاح غير مضبوط. سيتم استخدام وضع Hybrid Demo.")
+                elif selected_mode == "openai-assisted" and not audio_ready:
                     _append_log(project_id, "تعذر استخراج الصوت من الفيديو، سيتم استخدام وضع Hybrid Demo.")
-                outputs, assets, transcript_preview = _create_placeholder_outputs(project, input_path, work_dir, source_audio if source_audio.exists() else None)
+                elif selected_mode == "self-hosted" and not audio_ready:
+                    _append_log(project_id, "تعذر استخراج الصوت من الفيديو، سيتم استخدام وضع Hybrid Demo.")
+                elif provider_preference == "auto" and selfhosted_enabled() and not selfhosted_available():
+                    deps = ", ".join(selfhosted_missing_dependencies()) or "unknown"
+                    _append_log(project_id, f"وضع self-hosted مفعّل لكن هذه الحزم غير مثبتة: {deps}.")
+                elif provider_preference == "auto" and not openai_configured():
+                    _append_log(project_id, "لا يوجد مزود حقيقي جاهز، سيتم استخدام وضع Hybrid Demo.")
+                outputs, assets, transcript_preview = _create_placeholder_outputs(project, work_dir, source_audio if source_audio.exists() else None)
                 project.render_mode = "hybrid-demo"
 
             project.outputs = outputs
