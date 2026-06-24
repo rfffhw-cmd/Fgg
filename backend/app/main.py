@@ -13,6 +13,7 @@ from .crud import attach_file, create_project, ensure_seed_data, get_admin_metri
 from .database import Base, SessionLocal, engine, get_db
 from .migrations import run_schema_migrations
 from .pipeline import queue_project_processing
+from .provider_status import get_provider_status
 from .schemas import AdminMetrics, ProjectCreate, ProjectDetail, ProjectSummary, ProjectUploadResponse
 from .storage import STORAGE_DIR, ensure_storage_dir, save_upload_file
 
@@ -73,6 +74,11 @@ def languages() -> list[dict[str, str]]:
         {"code": "en", "label": "English"},
         {"code": "es", "label": "Español"},
     ]
+
+
+@app.get("/provider-status")
+def provider_status() -> dict[str, Any]:
+    return get_provider_status()
 
 
 @app.get("/projects", response_model=list[ProjectSummary])
