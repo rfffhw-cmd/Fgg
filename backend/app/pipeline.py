@@ -364,7 +364,7 @@ def _run_pipeline(project_id: str) -> None:
 
             if openai_configured() and audio_ready:
                 try:
-                    _append_log(project_id, "تم تفعيل وضع OpenAI-assisted للدبلجة الفعلية.")
+                    project.processing_logs = list(project.processing_logs or []) + ["تم تفعيل وضع OpenAI-assisted للدبلجة الفعلية."]
                     outputs, assets, transcript_preview, speaker_profiles, detected_speakers, detected_language = _process_with_openai(
                         project,
                         input_path,
@@ -379,7 +379,9 @@ def _run_pipeline(project_id: str) -> None:
                     logs.append("اكتملت الترجمة وبناء ملفات الترجمة والمسارات الصوتية الأولية عبر OpenAI.")
                     project.processing_logs = logs[-40:]
                 except Exception as error:  # noqa: BLE001
-                    _append_log(project_id, f"فشل المسار الحقيقي، تم الرجوع إلى الوضع التجريبي: {error}")
+                    logs = list(project.processing_logs or [])
+                    logs.append(f"فشل المسار الحقيقي، تم الرجوع إلى الوضع التجريبي: {error}")
+                    project.processing_logs = logs[-40:]
                     outputs, assets, transcript_preview = _create_placeholder_outputs(project, input_path, work_dir, source_audio if source_audio.exists() else None)
                     project.render_mode = "hybrid-demo"
             else:
